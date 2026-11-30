@@ -78,3 +78,5 @@ const W = WittBifrostEOS
         @test all(isfinite, state_d(t, X3, Y3)[1:9])
     end
 end
+
+include("forward_ad.jl")

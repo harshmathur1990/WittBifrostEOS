@@ -25,6 +25,7 @@ include("Opacity500.jl")
 include("Model.jl")
 include("Table.jl")
 include("ExtendedEOS.jl")
+include("ForwardAD.jl")
 
 """The Kurucz partition functions (`pf_Kurucz.input`) distributed with Wittmann's EOS."""
 default_pf_file() = joinpath(pkgdir(@__MODULE__), "data", "pf_Kurucz.input")
@@ -33,6 +34,7 @@ default_nlte_correction() = joinpath(pkgdir(@__MODULE__), "data", "nlte", "nlte_
 
 export EOS_OK, EOS_HOT_BRANCH, EOS_BLEND, EOS_OUT_OF_ENVELOPE, OPACITY_INCOMPLETE, EOS_DIRECT_FAILED, EOS_ROBUST_FALLBACK, EOS_NLTE
 export InvalidInput, K_B_WITT, M_U_WITT, meta_value
+export WittDifferentialContext, hydrogen_with_derivatives
 export WittCtx, WittState, witt_state, witt_partials!, witt_mass_per_H, witt_abundances, witt_pf, witt_fix_gasc_h2, file_sha256
 export libwitt_path, default_libwitt_path, libwitt_build_dir, libwitt_handle, use_libwitt!, build_libwitt, default_pf_file, default_nlte_correction
 export HotEOS, NLTECorrection, load_nlte_correction, EOSModel, model_fields, model_eval, Envelope, coverage_scan, select_T_sw
