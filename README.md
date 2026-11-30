@@ -65,3 +65,14 @@ when their pins are moved. As of 25 Nov 2026 both pin 8e5d56a (`state_d`), merge
 The Julia code and the shim come from HSEMHS (`HSEMHS/src/eos`, `HSEMHS/deps/witt`); the HSEMHS implementation document's
 sections are cited in the comments. Moving them here changes no result: the model and both production tables evaluate bit for
 bit as in HSEMHS on a (T, P) grid from 2300 K to 30 MK and 10⁻⁴ to 10⁶ Pa.
+
+### Native hydrogen derivatives
+
+`WittDifferentialContext(context::WittCtx)` retains the native context's partition functions,
+abundances and solver tolerances. `hydrogen_with_derivatives(context, T, P)` returns
+`[nHI, dnHI/dT, dnHI/dP, np, dnp/dT, dnp/dP]` in SI units. It uses forward automatic
+differentiation of the corrected native scalar implementation, including partition-function
+interpolation and converged electron-pressure iterations. It does not perturb inputs.
+Derivatives follow active branches; interpolation knots and physical clamps need the same
+care as the primal solver. The AD library compiles lazily in a content-addressed node-local
+temporary directory using `CXX` (default `g++`). Run `test/forward_ad.jl` to validate it.
