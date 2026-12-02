@@ -15,7 +15,8 @@ const W = WittBifrostEOS
         @test witt_fix_gasc_h2()
         lib = libwitt_handle()
         for s in (:witt_create_backend, :witt_continuum_state, :witt_kurucz_populations, :witt_kurucz_populations_given_ne,
-                  :witt_given_state_parallel, :witt_thermodynamics_from_pgas_parallel)           # FFNOInversion's entry points
+                  :witt_given_state_parallel, :witt_thermodynamics_from_pgas_parallel,
+                  :witt_charge_balance_parallel, :witt_metal_electrons_parallel)              # FFNOInversion's entry points
             @test W.Libdl.dlsym(lib, s; throw_error = false) !== nothing
         end
         other = joinpath(mktempdir(), "libwitt.so"); cp(libwitt_path(), other)
@@ -82,3 +83,5 @@ end
 include("forward_ad.jl")
 
 include("forward_ad_cache.jl")
+
+include("charge_balance.jl")
