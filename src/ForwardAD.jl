@@ -43,11 +43,15 @@ extern "C" int witt_forward_ad_hydrogen(void* ptr, double t, double p, double* o
         directory=joinpath(tempdir(),"witt-forward-ad-"*digest[1:16]); mkpath(directory)
         library=joinpath(directory,"libwitt_forward_ad."*Libdl.dlext)
         if !isfile(library)
-            input=joinpath(directory,"witt_ad.cpp"); write(input,generated)
-            compiler=get(ENV,"CXX","g++")
-            temporary=library*"."*string(getpid())
-            run(`$compiler -O2 -std=c++17 -fPIC -shared -fno-fast-math -ffp-contract=off -include $header -o $temporary $input`)
-            mv(temporary,library;force=true)
+            # Each builder owns its source/output files. The final rename is atomic,
+            # including when MPI ranks on different nodes share a job TMPDIR.
+            mktempdir(directory;prefix="build-") do staging
+                input=joinpath(staging,"witt_ad.cpp"); write(input,generated)
+                compiler=get(ENV,"CXX","g++")
+                temporary=joinpath(staging,"libwitt_forward_ad."*Libdl.dlext)
+                run(`$compiler -O2 -std=c++17 -fPIC -shared -fno-fast-math -ffp-contract=off -include $header -o $temporary $input`)
+                Base.Filesystem.rename(temporary,library)
+            end
         end
         _WITT_DIFFERENTIAL_LIBRARY[]=Libdl.dlopen(library)
     end

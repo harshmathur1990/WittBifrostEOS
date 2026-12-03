@@ -80,3 +80,5 @@ const W = WittBifrostEOS
 end
 
 include("forward_ad.jl")
+
+include("forward_ad_cache.jl")
