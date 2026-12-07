@@ -62,6 +62,7 @@ end
 mutable struct WittDifferentialContext
     handle::Ptr{Cvoid}
     ptr::Ptr{Cvoid}
+    hydrogen::Ptr{Cvoid}   # witt_forward_ad_hydrogen, resolved once: callers evaluate it per grid point
 end
 function WittDifferentialContext(context::WittCtx)
     handle=_witt_differential_library()
@@ -70,7 +71,7 @@ function WittDifferentialContext(context::WittCtx)
     ptr=GC.@preserve abund ccall(Libdl.dlsym(handle,:witt_forward_ad_new),Ptr{Cvoid},
         (Cstring,Cdouble,Cint,Ptr{Cdouble}),context.pf_path,context.prec,context.maxit,pointer_abund)
     ptr==C_NULL && invalid("cannot initialize differentiable Wittmann EOS")
-    result=WittDifferentialContext(handle,ptr)
+    result=WittDifferentialContext(handle,ptr,Libdl.dlsym(handle,:witt_forward_ad_hydrogen))
     finalizer(result) do value
         value.ptr==C_NULL || ccall(Libdl.dlsym(value.handle,:witt_forward_ad_free),Cvoid,(Ptr{Cvoid},),value.ptr)
         value.ptr=C_NULL
@@ -80,14 +81,15 @@ end
 WittDifferentialContext(path::AbstractString=default_pf_file();kwargs...)=WittDifferentialContext(WittCtx(path;kwargs...))
 
 """Neutral hydrogen and proton values and exact forward-AD derivatives in SI units.
-Returns [nHI, d(nHI)/dT, d(nHI)/dP, np, d(np)/dT, d(np)/dP]. No finite differences.
+Returns (nHI, d(nHI)/dT, d(nHI)/dP, np, d(np)/dT, d(np)/dP). No finite differences.
 Derivatives follow the converged native iterations and their active branches.
+Allocates nothing: the result is a tuple, written by the native code into a stack `Ref`, and the function pointer is
+resolved once with the context (callers evaluate this per grid point, inside derivative loops).
 """
 function hydrogen_with_derivatives(context::WittDifferentialContext,T::Real,P::Real)
     isfinite(T) && isfinite(P) && T>0 && P>0 || invalid("temperature and pressure must be finite and positive")
-    output=zeros(6)
-    status=ccall(Libdl.dlsym(context.handle,:witt_forward_ad_hydrogen),Cint,
-        (Ptr{Cvoid},Cdouble,Cdouble,Ptr{Cdouble}),context.ptr,T,P,output)
+    output=Ref{NTuple{6,Float64}}()
+    status=ccall(context.hydrogen,Cint,(Ptr{Cvoid},Cdouble,Cdouble,Ref{NTuple{6,Float64}}),context.ptr,T,P,output)
     status==0 || invalid("differentiable hydrogen EOS failed at T=$T P=$P")
-    output
+    output[]
 end
