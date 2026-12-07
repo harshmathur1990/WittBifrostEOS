@@ -15,10 +15,13 @@ using Test, WittBifrostEOS, Libdl
     end
     for (t,p) in ((4500.,10000.),(6000.,1000.),(9000.,100.),(20000.,10.))
         d=hydrogen_with_derivatives(derivative,t,p)
-        @test d[[1,4]]≈primal(t,p) rtol=1e-10
+        @test collect(d[[1,4]])≈primal(t,p) rtol=1e-10
         ht=1e-4*t; hp=1e-4*p
-        @test d[[2,5]]≈(primal(t+ht,p).-primal(t-ht,p))./(2ht) rtol=3e-4
-        @test d[[3,6]]≈(primal(t,p+hp).-primal(t,p-hp))./(2hp) rtol=3e-4
+        @test collect(d[[2,5]])≈(primal(t+ht,p).-primal(t-ht,p))./(2ht) rtol=3e-4
+        @test collect(d[[3,6]])≈(primal(t,p+hp).-primal(t,p-hp))./(2hp) rtol=3e-4
     end
     @test_throws InvalidInput hydrogen_with_derivatives(derivative,-1.,1.)
+    # no allocation per call: it is evaluated at every grid point of every column
+    bytes(c)=(hydrogen_with_derivatives(c,6000.,1e3);@allocated hydrogen_with_derivatives(c,6000.,1e3))
+    @test bytes(derivative)==0
 end
